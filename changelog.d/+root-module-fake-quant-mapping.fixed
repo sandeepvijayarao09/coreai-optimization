@@ -1,0 +1,1 @@
+Eager-mode `qat_schedule` and the module-scoped `enable_observer` / `enable_fake_quant` APIs now reach a weight fake-quantizer on the root module, and passing the prepared model itself as `module` reaches every fake-quantizer in it.

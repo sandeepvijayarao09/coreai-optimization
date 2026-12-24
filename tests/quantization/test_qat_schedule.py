@@ -511,6 +511,19 @@ class TestLowLevelAPIs:
         assert _all_fake_quant_enabled(conv_fqs)
         assert _all_fake_quant_disabled(non_conv_fqs)
 
+    def test_enable_disable_on_root_module(self, execution_mode):
+        """Passing the prepared model itself reaches every FQ in it."""
+        quantizer = self._make_quantizer(execution_mode)
+        model = quantizer._model
+
+        quantizer.disable_observer()
+        quantizer.enable_observer(model)
+        assert _all_observers_enabled(model)
+
+        quantizer.disable_fake_quant()
+        quantizer.enable_fake_quant(model)
+        assert _all_fake_quant_enabled(model)
+
     def test_all_blocked_when_schedule_configured(self, execution_mode):
         """All low-level APIs raise RuntimeError when a schedule is set."""
         schedule = QATSchedule(enable_observer=0, enable_fake_quant=5)
@@ -813,3 +826,33 @@ def test_pt2e_output_quant_schedule_follows_producer():
             "Conv output FQ should follow conv's schedule (OFF at step 0), "
             "but it follows the consumer's global schedule instead"
         )
+
+
+# ---------------------------------------------------------------------------
+# Root module that owns the quantized weight
+# ---------------------------------------------------------------------------
+
+
+def test_root_module_weight_fq_maps_to_root_eager():
+    """A weight FQ on the root module maps to "", not to "parametrizations"."""
+    quantizer = Quantizer(nn.Linear(4, 4), _weight_only_config())
+    quantizer.prepare((torch.randn(1, 4),))
+
+    fq_map = quantizer._get_fake_quantize_modules()
+    assert "parametrizations" not in fq_map
+    assert len(fq_map.get("", [])) == len(_get_fake_quant_modules(quantizer._model)) > 0
+
+
+def test_root_module_weight_follows_schedule_eager():
+    """step() applies the root module's QATSchedule to its weight FQ."""
+    schedule = QATSchedule(enable_observer=1, enable_fake_quant=2)
+    quantizer = Quantizer(nn.Linear(4, 4), _weight_only_config(qat_schedule=schedule))
+    quantizer.prepare((torch.randn(1, 4),))
+
+    with quantizer.training_mode():
+        assert _all_observers_disabled(quantizer._model)
+        quantizer.step()
+        assert _all_observers_enabled(quantizer._model)
+        assert _all_fake_quant_disabled(quantizer._model)
+        quantizer.step()
+        assert _all_fake_quant_enabled(quantizer._model)

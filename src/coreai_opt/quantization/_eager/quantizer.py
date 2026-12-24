@@ -395,9 +395,12 @@ class EagerQuantizer(_BaseQuantizer, EagerCompressionComponentBuilderMixin):
             fq_list = [c for c in module.children() if isinstance(c, FakeQuantizeImplBase)]
             if fq_list:
                 # Weight FQs live inside ParametrizationList; map back
-                # to the owning module (strip ".parametrizations.<param>")
+                # to the owning module (strip "parametrizations.<param>").
+                # On a root module the name has no owner prefix, so the
+                # owner is "" rather than "parametrizations".
                 if isinstance(module, ParametrizationList):
-                    key = name.rsplit(".", 2)[0]
+                    parts = name.split(".")
+                    key = ".".join(parts[:-2])
                 else:
                     key = name
                 mapping[key] += fq_list
