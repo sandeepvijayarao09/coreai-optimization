@@ -54,10 +54,13 @@ class PruningSpec(CompressionSpec):
     @model_validator(mode="before")
     @classmethod
     def _strip_computed_fields(cls, data: Any) -> Any:
-        """Strip computed fields when deserializing from dict for round-trip support."""
+        """Strip computed fields when deserializing from dict for round-trip support.
+
+        Only computed fields are stripped, so an unknown key is still rejected.
+        """
         if isinstance(data, dict):
-            declared = set(cls.model_fields.keys())
-            return {k: v for k, v in data.items() if k in declared}
+            computed = set(cls.model_computed_fields.keys())
+            return {k: v for k, v in data.items() if k not in computed}
         return data
 
 

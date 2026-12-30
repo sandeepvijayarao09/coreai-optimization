@@ -60,8 +60,9 @@ class TestPruningSpec:
             ({"target_sparsity": -0.1}, "greater than or equal to 0"),
             ({"target_sparsity": 1.5}, "less than or equal to 1"),
             ({"pruning_algo": "nonexistent"}, "No class is registered"),
+            ({"target_sparsty": 0.5}, "target_sparsty"),
         ],
-        ids=["negative-sparsity", "over-1-sparsity", "invalid-algo"],
+        ids=["negative-sparsity", "over-1-sparsity", "invalid-algo", "unknown-key"],
     )
     def test_invalid_spec(self, kwargs: dict, match: str) -> None:
         """Invalid spec values raise ValueError."""

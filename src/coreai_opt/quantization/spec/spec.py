@@ -489,13 +489,13 @@ class QuantizationSpec(CompressionSpec):
 
         Computed fields (n_bits, target_dtype, _quant_range, quant_min,
         quant_max) are included in model_dump() output but rejected on
-        construction since the model uses extra="forbid". We dynamically
-        strip any keys that are not declared model fields so round-tripping
-        via model_dump works.
+        construction since the model uses extra="forbid". Only those keys
+        are stripped, so round-tripping via model_dump works and any other
+        unknown key is still rejected.
         """
         if isinstance(data, dict):
-            declared = set(cls.model_fields.keys())
-            return {k: v for k, v in data.items() if k in declared}
+            computed = set(cls.model_computed_fields.keys())
+            return {k: v for k, v in data.items() if k not in computed}
         return data
 
     @model_validator(mode="before")

@@ -1696,7 +1696,6 @@ class TestDerivedLutProperties:
             dtype=torch.int8,
             qscheme=QuantizationScheme.SYMMETRIC,
             qparam_calculator_cls="moving_average",
-            averaging_constant=0.5,
         )
         palettizer = self._make_palettizer(lut_qspec=lut_qspec)
         palettizer._initialize(torch.randn(8, 8))

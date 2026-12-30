@@ -820,6 +820,13 @@ def test_from_dict_invalid_attrs(invalid_attr_name, invalid_attr_val):
         _ = QuantizationSpec(**good_starting_spec_dict)
 
 
+@pytest.mark.parametrize("unknown_key", ["n_bit", "qschme", "block_size"])
+def test_from_dict_unknown_key_raises(unknown_key):
+    """A misspelled or unknown key is rejected, not silently dropped."""
+    with pytest.raises(ValidationError, match=unknown_key):
+        _ = QuantizationSpec(**{"dtype": "int4", unknown_key: 4})
+
+
 def test_default_values():
     """
     Test that QuantizationSpec can be created with all default values.
